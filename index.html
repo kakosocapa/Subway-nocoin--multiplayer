@@ -5,19 +5,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Subway No-Coin: Elite de Honra</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body, html {
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
             overflow: hidden;
-            font-family: 'Nunito', Arial, sans-serif;
+            font-family: Arial, Helvetica, sans-serif;
             background-color: #0f172a;
             color: #ffffff;
             user-select: none;
@@ -26,7 +27,7 @@
         }
 
         .title-font {
-            font-family: 'Fredoka One', Impact, Arial Black, sans-serif;
+            font-family: Impact, "Arial Black", Arial, sans-serif;
             letter-spacing: 1px;
         }
 
@@ -41,46 +42,315 @@
             pointer-events: none;
         }
 
-        .ui-layer {
+        #damage-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            z-index: 20;
+            z-index: 5;
             pointer-events: none;
         }
 
-        .interactive {
+        .screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
             pointer-events: auto;
         }
 
+        .hidden-screen {
+            display: none !important;
+        }
+
+        button, input {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
         button {
-            cursor: pointer !important;
-            pointer-events: auto !important;
-            touch-action: manipulation !important;
-            position: relative;
-            z-index: 30;
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+            border: none;
+            outline: none;
+            transition: transform 0.1s ease, opacity 0.15s ease;
         }
 
-        .btn-arcade {
-            transition: transform 0.1s ease, box-shadow 0.1s ease;
-            box-shadow: 0 6px 0 rgba(0,0,0,0.45);
-        }
-        .btn-arcade:active {
-            transform: translateY(4px);
-            box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+        button:active {
+            transform: scale(0.97);
         }
 
-        @keyframes rankUpAnim {
-            0% { transform: scale(0.5) translateY(20px); opacity: 0; }
-            20% { transform: scale(1.2) translateY(0); opacity: 1; }
-            80% { transform: scale(1) translateY(0); opacity: 1; }
-            100% { transform: scale(0.9) translateY(-20px); opacity: 0; }
+        /* Menu Principal */
+        #main-menu {
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(180deg, rgba(2,6,23,0.8) 0%, rgba(15,23,42,0.55) 50%, rgba(2,6,23,0.9) 100%);
         }
 
-        .rank-popup {
-            animation: rankUpAnim 2.5s ease-out forwards;
+        .top-bar {
+            width: 100%;
+            max-width: 680px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 16px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            text-align: left;
+        }
+
+        .hero-box {
+            text-align: center;
+            max-width: 480px;
+            margin: auto 0;
+        }
+
+        .tag-badge {
+            display: inline-block;
+            background: rgba(244, 63, 94, 0.22);
+            border: 1px solid rgba(244, 63, 94, 0.6);
+            color: #fda4af;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .hero-title {
+            font-size: 52px;
+            line-height: 1.02;
+            color: #67e8f9;
+            text-shadow: 0 5px 0 #020617;
+            margin: 0;
+        }
+
+        .hero-desc {
+            margin-top: 14px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 14px;
+            line-height: 1.45;
+            color: #e2e8f0;
+        }
+
+        .menu-actions {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .menu-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-skins {
+            flex: 1;
+            background: #4f46e5;
+            color: #fff;
+            padding: 14px;
+            border-radius: 16px;
+            font-weight: 900;
+            font-size: 15px;
+            box-shadow: 0 5px 0 #312e81;
+        }
+
+        .btn-mp {
+            flex: 1;
+            background: #c026d3;
+            color: #fff;
+            padding: 14px;
+            border-radius: 16px;
+            font-weight: 900;
+            font-size: 15px;
+            box-shadow: 0 5px 0 #701a75;
+        }
+
+        .btn-play {
+            width: 100%;
+            background: #10b981;
+            color: #022c22;
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 24px;
+            box-shadow: 0 5px 0 #065f46;
+        }
+
+        /* HUD */
+        #hud {
+            justify-content: space-between;
+            padding: 18px;
+            pointer-events: none;
+        }
+
+        .hud-top {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .timer-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(34, 211, 238, 0.65);
+            border-radius: 18px;
+            padding: 10px 24px;
+            text-align: center;
+        }
+
+        .timer-text {
+            font-size: 40px;
+            color: #ffffff;
+        }
+
+        .progress-track {
+            width: 200px;
+            height: 8px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #22d3ee, #34d399);
+        }
+
+        .rank-pill {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .hud-bottom {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-pause {
+            pointer-events: auto;
+            background: #1e293b;
+            color: #fff;
+            border: 2px solid #475569;
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-weight: 900;
+            font-size: 16px;
+        }
+
+        /* Modais */
+        .modal-backdrop {
+            background: rgba(2, 6, 23, 0.9);
+            justify-content: center;
+            align-items: center;
+            padding: 18px;
+        }
+
+        .modal-card {
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+        }
+
+        .btn-close {
+            background: #334155;
+            color: #fff;
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-weight: 900;
+        }
+
+        .modal-body {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .skins-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .skin-btn {
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 16px;
+            padding: 12px;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .skin-btn.selected {
+            border-color: #34d399;
+            background: #1e1b4b;
+        }
+
+        .skin-btn.locked {
+            opacity: 0.6;
+        }
+
+        .center-notif {
+            position: fixed;
+            top: 34%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 150;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .notif-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid #fbbf24;
+            border-radius: 18px;
+            padding: 12px 22px;
         }
 
         @keyframes coinAlert {
@@ -91,248 +361,215 @@
         .flash-red {
             animation: coinAlert 0.4s ease-in-out 2;
         }
+
+        .mp-input {
+            width: 100%;
+            background: #020617;
+            border: 1px solid #475569;
+            border-radius: 12px;
+            padding: 11px 14px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .summary-box {
+            background: #020617;
+            border: 1px solid #1e293b;
+            border-radius: 16px;
+            padding: 14px;
+            margin: 14px 0;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #1e293b;
+            font-size: 14px;
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+        }
     </style>
 </head>
-<body class="text-white">
-
-    <!-- Canvas 3D -->
+<body>
     <canvas id="game-canvas"></canvas>
+    <div id="damage-overlay"></div>
+    <div id="center-notification" class="center-notif"></div>
 
-    <!-- Efeito de Flash ao encostar em moeda -->
-    <div id="damage-overlay" class="ui-layer" style="z-index: 15;"></div>
-
-    <!-- HUD (Durante o Jogo) -->
-    <div id="hud" class="ui-layer hidden flex flex-col justify-between p-4 sm:p-6">
-        <div class="flex flex-col items-center w-full">
-            <div id="timer-box" class="bg-slate-900/90 border-2 border-cyan-400/60 rounded-2xl px-6 py-2 shadow-2xl flex flex-col items-center">
-                <div class="flex items-center gap-2">
-                    <span id="timer-status-dot" class="w-3 h-3 rounded-full bg-emerald-400"></span>
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Tempo Sem Moedas</span>
-                </div>
-                <div id="timer-display" class="title-font text-4xl sm:text-5xl text-white tracking-wider">
-                    00:00.0
-                </div>
-                <div class="w-44 sm:w-56 h-2.5 bg-slate-800 rounded-full mt-1.5 overflow-hidden border border-slate-700">
-                    <div id="rank-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-100" style="width: 0%"></div>
+    <!-- HUD -->
+    <div id="hud" class="screen hidden-screen">
+        <div class="hud-top">
+            <div class="timer-card">
+                <div style="font-size: 11px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">Tempo Sem Moedas</div>
+                <div id="timer-display" class="title-font timer-text">00:00.0</div>
+                <div class="progress-track">
+                    <div id="rank-progress-bar" class="progress-fill"></div>
                 </div>
             </div>
-
-            <div id="hud-rank-badge" class="mt-2 bg-slate-900/85 border border-white/20 rounded-full px-4 py-1 flex items-center gap-2 shadow-lg">
-                <span id="hud-rank-icon" class="text-lg">🥉</span>
-                <span id="hud-rank-name" class="font-extrabold text-sm sm:text-base text-amber-400 uppercase tracking-wide">Bronze</span>
-                <span class="text-xs text-slate-400">• Próx: <span id="hud-next-rank-time">00:30</span></span>
+            <div class="rank-pill">
+                <span id="hud-rank-icon">🥉</span>
+                <span id="hud-rank-name" style="color: #fbbf24;">Bronze</span>
+                <span style="color: #94a3b8;">• Próx: <span id="hud-next-rank-time">00:30</span></span>
             </div>
-
-            <div id="hud-multiplayer-status" class="hidden mt-2 bg-indigo-950/90 border border-indigo-400/50 rounded-full px-4 py-1 flex items-center gap-2 shadow-lg text-xs font-extrabold">
-                <span id="hud-mp-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <span id="hud-mp-text" class="text-indigo-200">Amigo correndo ao seu lado!</span>
+            <div id="hud-multiplayer-status" class="rank-pill hidden-screen" style="border-color: #c026d3; color: #f5d0fe;">
+                <span id="hud-mp-text">Amigo correndo com você!</span>
             </div>
         </div>
 
-        <div id="center-notification" class="self-center my-auto text-center pointer-events-none"></div>
-
-        <div class="flex justify-between items-end w-full">
-            <div class="bg-slate-900/75 px-3 py-1.5 rounded-xl border border-white/10 text-xs text-slate-300 hidden sm:block">
-                <span class="font-bold text-white">Controles:</span> Setas / WASD ou Deslize na tela
-            </div>
-            <button type="button" id="btn-pause" onclick="window.pauseGame && window.pauseGame()" class="interactive btn-arcade bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 rounded-xl p-3 text-white ml-auto">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6" />
-                </svg>
-            </button>
+        <div class="hud-bottom">
+            <button type="button" id="btn-pause" class="btn-pause">❚❚ Pausar</button>
         </div>
     </div>
 
     <!-- MENU PRINCIPAL -->
-    <div id="main-menu" class="ui-layer interactive flex flex-col justify-between items-center p-5 sm:p-8 bg-gradient-to-b from-slate-950/75 via-slate-900/55 to-slate-950/85">
-        
-        <div class="w-full max-w-2xl flex justify-between items-center gap-2">
-            <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl px-4 py-2 flex items-center gap-3 shadow-lg">
-                <span class="text-2xl">⏱️</span>
+    <div id="main-menu" class="screen">
+        <div class="top-bar">
+            <div class="stat-card">
+                <span style="font-size: 22px;">⏱️</span>
                 <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Melhor Tempo</div>
-                    <div id="menu-best-time" class="title-font text-lg sm:text-xl text-cyan-400">00:00.0</div>
+                    <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">Melhor Tempo</div>
+                    <div id="menu-best-time" class="title-font" style="font-size: 18px; color: #22d3ee;">00:00.0</div>
                 </div>
             </div>
 
-            <button type="button" id="btn-open-ranks" onclick="window.openRanksModal && window.openRanksModal()" class="btn-arcade bg-slate-900/90 hover:bg-slate-800 border border-amber-500/40 rounded-2xl px-4 py-2 flex items-center gap-2.5 shadow-lg text-left">
-                <span id="menu-best-rank-icon" class="text-2xl">🥉</span>
+            <button type="button" id="btn-open-ranks" class="stat-card" style="border-color: rgba(245, 158, 11, 0.5);">
+                <span id="menu-best-rank-icon" style="font-size: 22px;">🥉</span>
                 <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Maior Rank (Tabela)</div>
-                    <div id="menu-best-rank-name" class="font-extrabold text-sm sm:text-base text-amber-400">Bronze</div>
+                    <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">Maior Rank</div>
+                    <div id="menu-best-rank-name" style="font-size: 14px; font-weight: 900; color: #fbbf24;">Bronze</div>
                 </div>
             </button>
         </div>
 
-        <div class="text-center my-auto px-2">
-            <div class="inline-block bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs sm:text-sm font-extrabold uppercase tracking-widest px-4 py-1 rounded-full mb-3 shadow-md">
-                🚫 Desafio Zero Moedas 🚫
+        <div class="hero-box">
+            <div class="tag-badge">🚫 Desafio Zero Moedas 🚫</div>
+            <h1 class="title-font hero-title">SUBWAY<br>NO-COIN</h1>
+            <div class="hero-desc">
+                Desvie dos trens e <strong style="color: #facc15;">NÃO PEGUE NENHUMA MOEDA</strong>! Sobreviva <strong style="color: #e879f9;">5:00</strong> para virar <strong style="color: #fbbf24;">Elite de Honra</strong>.
             </div>
-            <h1 class="title-font text-5xl sm:text-7xl text-cyan-200 drop-shadow-[0_6px_0_rgba(15,23,42,1)] leading-tight">
-                SUBWAY<br>NO-COIN
-            </h1>
-            <p class="mt-3 text-slate-200 font-bold text-sm sm:text-base max-w-md mx-auto bg-slate-900/75 px-4 py-2 rounded-xl border border-white/10">
-                Desvie dos trens e <span class="text-yellow-400 underline">NÃO PEGUE NENHUMA MOEDA</span>! Sobreviva <span class="text-fuchsia-400 font-black">5:00</span> para virar <span class="text-amber-300 font-black">Elite de Honra</span>.
-            </p>
         </div>
 
-        <div class="w-full max-w-lg flex flex-col gap-3 mb-2">
-            <div class="flex flex-col sm:flex-row gap-3">
-                <button type="button" id="btn-open-skins" onclick="window.openSkinsModal && window.openSkinsModal()" class="btn-arcade flex-1 bg-indigo-600 hover:bg-indigo-500 border-2 border-indigo-300/40 rounded-2xl py-3.5 px-4 font-black text-base sm:text-lg uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl">
-                    <span>👕</span> Skins (<span id="unlocked-skins-count">1</span>/8)
-                </button>
-                <button type="button" id="btn-open-mp" onclick="window.openMultiplayerModal && window.openMultiplayerModal()" class="btn-arcade flex-1 bg-fuchsia-600 hover:bg-fuchsia-500 border-2 border-fuchsia-300/40 rounded-2xl py-3.5 px-4 font-black text-base sm:text-lg uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl">
-                    <span>👥</span> Jogar c/ Amigo
-                </button>
+        <div class="menu-actions">
+            <div class="menu-row">
+                <button type="button" id="btn-open-skins" class="btn-skins">👕 Skins (<span id="unlocked-skins-count">1</span>/8)</button>
+                <button type="button" id="btn-open-mp" class="btn-mp">👥 Jogar c/ Amigo</button>
             </div>
-            <button type="button" id="btn-play" onclick="window.startGame && window.startGame(null)" class="btn-arcade w-full bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-200/60 rounded-2xl py-4 px-6 title-font text-2xl text-slate-950 uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl">
-                <span>▶</span> CORRER SOLO!
-            </button>
+            <button type="button" id="btn-play" class="title-font btn-play">▶ CORRER SOLO!</button>
         </div>
     </div>
 
-    <!-- MODAL: MULTIPLAYER (PEERJS P2P) -->
-    <div id="mp-modal" class="ui-layer interactive hidden bg-slate-950/90 flex flex-col items-center justify-center p-4 sm:p-6" style="z-index: 40;">
-        <div class="bg-slate-900 border-2 border-fuchsia-500/50 rounded-3xl w-full max-w-md p-6 shadow-2xl">
-            <div class="flex justify-between items-center border-b border-slate-800 pb-4 mb-4">
+    <!-- MODAL MULTIPLAYER -->
+    <div id="mp-modal" class="screen modal-backdrop hidden-screen">
+        <div class="modal-card">
+            <div class="modal-header">
                 <div>
-                    <h2 class="title-font text-2xl text-fuchsia-400">Corrida Multiplayer</h2>
-                    <p class="text-xs text-slate-400">O boneco do seu amigo aparece na pista em tempo real!</p>
+                    <div class="title-font" style="font-size: 22px; color: #e879f9;">Corrida Multiplayer</div>
+                    <div style="font-size: 12px; color: #94a3b8;">Jogue na mesma pista com um amigo!</div>
                 </div>
-                <button type="button" id="btn-close-mp" onclick="window.closeMultiplayerModal && window.closeMultiplayerModal()" class="btn-arcade bg-slate-700 hover:bg-slate-600 rounded-xl p-2 text-white">✕</button>
+                <button type="button" id="btn-close-mp" class="btn-close">✕</button>
             </div>
 
-            <div id="mp-setup-view" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-extrabold uppercase text-slate-400 mb-1">Seu Apelido na Pista</label>
-                    <input id="mp-player-name" type="text" maxlength="12" placeholder="Ex: CorredorPro" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none focus:border-fuchsia-400">
-                </div>
+            <div id="mp-setup-view" class="modal-body">
+                <label style="font-size: 11px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">Seu Apelido</label>
+                <input id="mp-player-name" class="mp-input" type="text" maxlength="12" placeholder="Ex: CorredorPro">
 
-                <button type="button" id="btn-create-room" class="btn-arcade w-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black py-3.5 rounded-2xl uppercase tracking-wide shadow-lg">
+                <button type="button" id="btn-create-room" style="background: #c026d3; color: #fff; padding: 13px; border-radius: 14px; font-weight: 900; margin-top: 6px;">
                     ➕ Criar Nova Sala
                 </button>
 
-                <div class="relative flex py-1 items-center">
-                    <div class="flex-grow border-t border-slate-800"></div>
-                    <span class="flex-shrink mx-3 text-xs font-bold text-slate-500 uppercase">Ou entre na sala do amigo</span>
-                    <div class="flex-grow border-t border-slate-800"></div>
-                </div>
+                <div style="text-align: center; font-size: 11px; color: #64748b; margin: 6px 0;">OU ENTRE NA SALA DO AMIGO</div>
 
-                <div class="flex gap-2">
-                    <input id="mp-room-code-input" type="text" maxlength="5" placeholder="CÓDIGO" class="w-1/2 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-center title-font text-xl tracking-widest text-cyan-400 uppercase focus:outline-none focus:border-cyan-400">
-                    <button type="button" id="btn-join-room" class="btn-arcade w-1/2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black py-3 rounded-2xl uppercase">
+                <div style="display: flex; gap: 8px;">
+                    <input id="mp-room-code-input" class="mp-input" type="text" maxlength="5" placeholder="CÓDIGO" style="width: 50%; text-align: center; font-weight: 900; color: #22d3ee; text-transform: uppercase;">
+                    <button type="button" id="btn-join-room" style="width: 50%; background: #06b6d4; color: #020617; border-radius: 14px; font-weight: 900;">
                         Entrar
                     </button>
                 </div>
-                <p id="mp-error-msg" class="text-rose-400 text-xs font-bold text-center hidden"></p>
+                <div id="mp-error-msg" class="hidden-screen" style="color: #fb7185; font-size: 12px; font-weight: 700; text-align: center;"></div>
             </div>
 
-            <div id="mp-lobby-view" class="hidden text-center space-y-4">
-                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
-                    <div class="text-xs font-bold uppercase text-slate-400">Código da Sala (Passe para seu amigo)</div>
-                    <div class="flex items-center justify-center gap-3 mt-1">
-                        <span id="mp-display-code" class="title-font text-4xl text-cyan-400 tracking-widest">-----</span>
-                        <button type="button" id="btn-copy-code" class="btn-arcade bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold text-white border border-slate-600">
-                            Copiar
-                        </button>
-                    </div>
+            <div id="mp-lobby-view" class="modal-body hidden-screen" style="text-align: center;">
+                <div style="background: #020617; border: 1px solid #1e293b; border-radius: 16px; padding: 14px;">
+                    <div style="font-size: 11px; color: #94a3b8; font-weight: 800;">CÓDIGO DA SALA</div>
+                    <div id="mp-display-code" class="title-font" style="font-size: 34px; color: #22d3ee; letter-spacing: 4px; margin: 6px 0;">-----</div>
+                    <button type="button" id="btn-copy-code" style="background: #1e293b; color: #fff; padding: 7px 14px; border-radius: 10px; font-size: 12px; font-weight: 800;">Copiar Código</button>
                 </div>
 
-                <div class="bg-slate-800/60 rounded-2xl p-4 space-y-2 text-left">
-                    <div class="text-xs font-extrabold uppercase text-slate-400 mb-2">Jogadores na Pista:</div>
-                    <div class="flex items-center justify-between bg-slate-900/90 p-2.5 rounded-xl border border-emerald-500/30">
-                        <span id="mp-p1-label" class="font-bold text-sm text-white">Você</span>
-                        <span class="text-xs font-black text-emerald-400">PRONTO</span>
-                    </div>
-                    <div id="mp-p2-slot" class="flex items-center justify-between bg-slate-900/50 p-2.5 rounded-xl border border-slate-700">
-                        <span id="mp-p2-label" class="font-bold text-sm text-slate-400">Aguardando amigo entrar...</span>
-                        <span id="mp-p2-status" class="text-xs font-bold text-amber-400">⏳</span>
-                    </div>
+                <div style="background: #1e293b; border-radius: 14px; padding: 12px; text-align: left; font-size: 13px;">
+                    <div id="mp-p1-label" style="padding: 4px 0; font-weight: 800;">Você</div>
+                    <div id="mp-p2-label" style="padding: 4px 0; color: #94a3b8;">Aguardando amigo entrar... <span id="mp-p2-status">⏳</span></div>
                 </div>
 
-                <button type="button" id="btn-start-mp-game" disabled class="btn-arcade w-full bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-slate-950 title-font text-xl py-3.5 rounded-2xl uppercase">
+                <button type="button" id="btn-start-mp-game" disabled style="background: #10b981; color: #022c22; padding: 14px; border-radius: 14px; font-weight: 900; font-size: 16px;">
                     Aguardando Amigo...
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL: LOJA / SELEÇÃO DE SKINS -->
-    <div id="skins-modal" class="ui-layer interactive hidden bg-slate-950/90 flex flex-col items-center justify-center p-4 sm:p-6" style="z-index: 40;">
-        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="p-5 border-b border-slate-800 flex justify-between items-center bg-slate-800/50">
+    <!-- MODAL SKINS -->
+    <div id="skins-modal" class="screen modal-backdrop hidden-screen">
+        <div class="modal-card">
+            <div class="modal-header">
                 <div>
-                    <h2 class="title-font text-2xl sm:text-3xl text-white">Escolha seu Corredor</h2>
-                    <p class="text-xs sm:text-sm text-slate-400">Desbloqueie skins alcançando Ranks mais altos sem pegar moedas!</p>
+                    <div class="title-font" style="font-size: 22px;">Escolha seu Corredor</div>
+                    <div style="font-size: 12px; color: #94a3b8;">Desbloqueie skins alcançando Ranks mais altos!</div>
                 </div>
-                <button type="button" id="btn-close-skins" onclick="window.closeSkinsModal && window.closeSkinsModal()" class="btn-arcade bg-slate-700 hover:bg-slate-600 rounded-xl p-2.5 text-white">
-                    ✕
-                </button>
+                <button type="button" id="btn-close-skins" class="btn-close">✕</button>
             </div>
-            
-            <div id="skins-grid" class="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 overflow-y-auto">
-            </div>
+            <div id="skins-grid" class="modal-body skins-grid"></div>
         </div>
     </div>
 
-    <!-- MODAL: TABELA DE RANKS -->
-    <div id="ranks-modal" class="ui-layer interactive hidden bg-slate-950/90 flex flex-col items-center justify-center p-4 sm:p-6" style="z-index: 40;">
-        <div class="bg-slate-900 border-2 border-amber-500/40 rounded-3xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="p-5 border-b border-slate-800 flex justify-between items-center bg-slate-800/50">
+    <!-- MODAL RANKS -->
+    <div id="ranks-modal" class="screen modal-backdrop hidden-screen">
+        <div class="modal-card">
+            <div class="modal-header">
                 <div>
-                    <h2 class="title-font text-2xl text-amber-400">Hierarquia No-Coin</h2>
-                    <p class="text-xs text-slate-400">Quanto mais tempo sem moedas, maior a patente!</p>
+                    <div class="title-font" style="font-size: 22px; color: #fbbf24;">Hierarquia No-Coin</div>
+                    <div style="font-size: 12px; color: #94a3b8;">Quanto mais tempo sem moedas, maior a patente!</div>
                 </div>
-                <button type="button" id="btn-close-ranks" onclick="window.closeRanksModal && window.closeRanksModal()" class="btn-arcade bg-slate-700 hover:bg-slate-600 rounded-xl p-2.5 text-white">
-                    ✕
-                </button>
+                <button type="button" id="btn-close-ranks" class="btn-close">✕</button>
             </div>
-            <div id="ranks-list" class="p-4 space-y-2.5 overflow-y-auto">
-            </div>
+            <div id="ranks-list" class="modal-body"></div>
         </div>
     </div>
 
-    <!-- MODAL: PAUSA -->
-    <div id="pause-modal" class="ui-layer interactive hidden bg-slate-950/80 flex flex-col items-center justify-center p-6" style="z-index: 40;">
-        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl">
-            <h2 class="title-font text-3xl text-white mb-2">Jogo Pausado</h2>
-            <p class="text-slate-400 text-sm mb-6">Respire fundo e prepare os reflexos!</p>
-            <div class="flex flex-col gap-3">
-                <button type="button" id="btn-resume" onclick="window.resumeGame && window.resumeGame()" class="btn-arcade bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl text-lg uppercase">
-                    Continuar
-                </button>
-                <button type="button" id="btn-quit" onclick="window.quitToMenu && window.quitToMenu()" class="btn-arcade bg-slate-700 hover:bg-slate-600 text-white font-bold py-3.5 rounded-2xl text-base uppercase">
-                    Sair para o Menu
-                </button>
-            </div>
+    <!-- MODAL PAUSA -->
+    <div id="pause-modal" class="screen modal-backdrop hidden-screen">
+        <div class="modal-card" style="max-width: 360px; text-align: center;">
+            <div class="title-font" style="font-size: 28px; margin-bottom: 6px;">Jogo Pausado</div>
+            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 18px;">Respire fundo e prepare os reflexos!</div>
+            <button type="button" id="btn-resume" style="background: #10b981; color: #022c22; padding: 14px; border-radius: 14px; font-weight: 900; font-size: 16px; margin-bottom: 10px;">
+                Continuar
+            </button>
+            <button type="button" id="btn-quit" style="background: #334155; color: #fff; padding: 13px; border-radius: 14px; font-weight: 800;">
+                Sair para o Menu
+            </button>
         </div>
     </div>
 
-    <!-- TELA DE FIM DE JOGO -->
-    <div id="gameover-modal" class="ui-layer interactive hidden bg-slate-950/85 flex flex-col items-center justify-center p-4 sm:p-6" style="z-index: 40;">
-        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 sm:p-8 w-full max-w-md text-center shadow-2xl relative overflow-hidden">
-            
-            <div id="go-icon" class="text-6xl mb-2">🪙</div>
-            <h2 id="go-title" class="title-font text-3xl sm:text-4xl text-rose-500 uppercase">Você Pegou uma Moeda!</h2>
-            <p id="go-subtitle" class="text-slate-300 text-sm sm:text-base mt-1 mb-5 font-semibold">O cronômetro parou na hora!</p>
+    <!-- MODAL GAME OVER -->
+    <div id="gameover-modal" class="screen modal-backdrop hidden-screen">
+        <div class="modal-card" style="max-width: 420px; text-align: center;">
+            <div id="go-icon" style="font-size: 48px;">🪙</div>
+            <div id="go-title" class="title-font" style="font-size: 28px; color: #fbbf24; margin-top: 6px;">Pegou uma Moeda!</div>
+            <div id="go-subtitle" style="font-size: 13px; color: #cbd5e1; margin-top: 4px;">O cronômetro parou imediatamente.</div>
 
-            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-5 space-y-3">
-                <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-                    <span class="text-slate-400 text-sm font-bold">Tempo Sobrevivido:</span>
-                    <span id="go-time" class="title-font text-2xl text-cyan-400">00:00.0</span>
+            <div class="summary-box">
+                <div class="summary-row">
+                    <span style="color: #94a3b8; font-weight: 700;">Tempo Sobrevivido:</span>
+                    <strong id="go-time" style="color: #22d3ee;">00:00.0</strong>
                 </div>
-                <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-                    <span class="text-slate-400 text-sm font-bold">Rank Alcançado:</span>
-                    <span id="go-rank" class="font-black text-base sm:text-lg text-amber-400">🥉 Bronze</span>
+                <div class="summary-row">
+                    <span style="color: #94a3b8; font-weight: 700;">Rank Alcançado:</span>
+                    <strong id="go-rank" style="color: #fbbf24;">🥉 Bronze</strong>
                 </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-slate-400 text-sm font-bold">Recorde Pessoal:</span>
-                    <span id="go-best" class="font-extrabold text-sm text-emerald-400">00:00.0</span>
+                <div class="summary-row">
+                    <span style="color: #94a3b8; font-weight: 700;">Recorde Pessoal:</span>
+                    <strong id="go-best" style="color: #34d399;">00:00.0</strong>
                 </div>
-            </div>
-
-            <div id="go-new-skin" class="hidden bg-indigo-900/60 border border-fuchsia-400/50 rounded-xl p-3 mb-5 text-sm font-bold text-fuchsia-200">
-                🎉 Nova Skin Desbloqueada! Confira no menu.
-            </div>
-
-            <div id="go-mp-result" class="hidden bg-indigo-950/70 border border-indigo-500/40 rounded-xl p-3 mb-5 text-xs sm:text-sm font
+            </
